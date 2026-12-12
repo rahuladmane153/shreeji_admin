@@ -10,6 +10,7 @@ module.exports = (router) => {
   router.get('/devices', ctrl.list);
   router.get('/devices/stats', ctrl.stats);
   router.get('/devices/:id', ctrl.get);
+  router.get('/devices/:id/gallery-images/:imageId', ctrl.galleryImage);
   router.get('/devices/:id/commands', ctrl.commandHistory);
   router.post('/devices/:id/commands', validate(schema.issueCommand), ctrl.issueCommand);
 };

@@ -32,6 +32,37 @@ const ACTIONS = [
   { command: 'revoke', label: 'Revoke Device', icon: Trash2, variant: 'destructive' as const },
 ];
 
+function GalleryPhoto({ deviceId, photo }: { deviceId: number; photo: any }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl = '';
+    api.get(`/device/devices/${deviceId}/gallery-images/${photo.id}`, { responseType: 'blob' })
+      .then((res) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(res.data);
+        setSrc(objectUrl);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [deviceId, photo.id]);
+
+  return (
+    <div className="overflow-hidden rounded-lg border">
+      <div className="aspect-square bg-muted">
+        {src ? <img src={src} alt={photo.original_name} className="h-full w-full object-cover" /> :
+          <div className="flex h-full items-center justify-center text-xs text-muted-foreground">Loading photo...</div>}
+      </div>
+      <div className="p-2">
+        <p className="truncate text-xs font-medium" title={photo.original_name}>{photo.original_name}</p>
+        <p className="text-xs text-muted-foreground">{fmtDate(photo.uploaded_at)}</p>
+      </div>
+    </div>
+  );
+}
 export default function DeviceDetailPage() {
   const { id } = useParams();
   const router = useRouter();
@@ -138,6 +169,21 @@ export default function DeviceDetailPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Latest Gallery Photos</CardTitle>
+          <CardDescription>{d.gallery_images?.length || 0} photos synced from this registered device</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {d.gallery_images?.length ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {d.gallery_images.map((photo: any) => <GalleryPhoto key={photo.id} deviceId={Number(id)} photo={photo} />)}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No gallery photos synced from this device.</p>
+          )}
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Device Management</CardTitle>

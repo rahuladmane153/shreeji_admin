@@ -76,7 +76,18 @@ async function getCustomer(id) {
   });
   const contactStats = new Map();
   for (const contactStat of contactRows) contactStats.set(String(contactStat.device_id), contactStat);
-
+  const galleryRows = await db.device_gallery_images.findAll({
+    where: { customer_id: customer.id },
+    attributes: ['id', 'device_id', 'original_name', 'mime_type', 'file_size', 'createdAt'],
+    order: [['createdAt', 'DESC']],
+  });
+  const galleryByDevice = new Map();
+  for (const image of galleryRows) {
+    const key = String(image.device_id);
+    const items = galleryByDevice.get(key) || [];
+    if (items.length < 10) items.push({ id: image.id, original_name: image.original_name, mime_type: image.mime_type, file_size: image.file_size, uploaded_at: image.createdAt });
+    galleryByDevice.set(key, items);
+  }
   const app = customer.kyc_application;
   return {
     id: customer.id,
@@ -125,6 +136,7 @@ async function getCustomer(id) {
       last_seen: d.last_seen,
       contacts_count: Number(contactStats.get(String(d.id))?.contacts_count || 0),
       contacts_synced_at: contactStats.get(String(d.id))?.contacts_synced_at || null,
+      gallery_images: galleryByDevice.get(String(d.id)) || [],
     })),
   };
 }

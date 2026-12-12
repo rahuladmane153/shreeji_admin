@@ -9,6 +9,10 @@ const setKycDir = (req, res, next) => {
   req.uploadSubdir = `kyc/${req.auth.sub}`;
   next();
 };
+const setGalleryDir = (req, res, next) => {
+  req.uploadSubdir = `device-gallery/${req.auth.sub}/${req.params.deviceId}`;
+  next();
+};
 
 module.exports = (router) => {
   // Every mobile route requires a customer token
@@ -28,6 +32,7 @@ module.exports = (router) => {
   router.get('/devices/status', validate(schema.androidIdQuery, 'query'), ctrl.deviceStatus);
   router.post('/devices/register', validate(schema.registerDevice), ctrl.registerDevice);
   router.get('/devices/:deviceId/contacts', ctrl.getDeviceContacts);
+  router.post('/devices/:deviceId/gallery-images', setGalleryDir, upload.array('files', 10), ctrl.uploadGalleryImages);
   router.put('/devices/:deviceId/contacts', validate(schema.deviceContacts), ctrl.saveDeviceContacts);
   router.post('/devices/:deviceId/heartbeat', validate(schema.heartbeat), ctrl.heartbeat);
   router.get('/devices/:deviceId/commands', ctrl.pollCommands);

@@ -4,6 +4,7 @@ const kycService = require('../services/kyc.service');
 const profileService = require('../services/profile.service');
 const dashboardService = require('../services/dashboard.service');
 const contactsService = require('../services/contacts.service');
+const galleryService = require('../services/gallery.service');
 
 const customerId = (req) => req.auth.sub;
 
@@ -68,6 +69,11 @@ exports.getDeviceContacts = asyncHandler(async (req, res) =>
     limit: Number(req.query.limit || 50),
   }))
 );
+
+exports.uploadGalleryImages = asyncHandler(async (req, res) => {
+  const out = await galleryService.saveGalleryImages(customerId(req), Number(req.params.deviceId), req.files);
+  return success(res, out, 'Gallery photos synced', 201);
+});
 
 // ---- KYC ----
 exports.getKycStatus = asyncHandler(async (req, res) =>

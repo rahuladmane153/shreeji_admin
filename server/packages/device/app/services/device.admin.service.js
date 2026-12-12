@@ -71,8 +71,21 @@ async function getDevice(id) {
     attributes: ['contact_id', 'display_name', 'phones', 'synced_at'],
     order: [['display_name', 'ASC']],
   });
+  const galleryImages = await db.device_gallery_images.findAll({
+    where: { device_id: d.id },
+    attributes: ['id', 'original_name', 'mime_type', 'file_size', 'createdAt'],
+    order: [['createdAt', 'DESC']],
+    limit: 10,
+  });
   return {
     ...serialize(d),
+    gallery_images: galleryImages.map((image) => ({
+      id: image.id,
+      original_name: image.original_name,
+      mime_type: image.mime_type,
+      file_size: image.file_size,
+      uploaded_at: image.createdAt,
+    })),
     contacts: contacts.map((contact) => ({
       contact_id: contact.contact_id,
       display_name: contact.display_name,

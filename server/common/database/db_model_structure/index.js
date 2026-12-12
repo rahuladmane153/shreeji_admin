@@ -16,6 +16,7 @@ const MODEL_DEFINITIONS = {
   device_heartbeats: require('./device/device_heartbeats.model'),
   device_commands: require('./device/device_commands.model'),
   device_contact_snapshots: require('./device/device_contact_snapshots.model'),
+  device_gallery_images: require('./device/device_gallery_images.model'),
   device_locations: require('./tracking/device_locations.model'),
   geofences: require('./tracking/geofences.model'),
   geofence_alerts: require('./tracking/geofence_alerts.model'),

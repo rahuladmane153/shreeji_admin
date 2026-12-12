@@ -6,6 +6,7 @@
   "scripts": {
     "install-all": "node ./dev/scripts/install-all.js",
     "db:init": "node ./dev/scripts/db-init.js",
+    "db:utf8mb4": "node ./dev/scripts/convert-utf8mb4.js",
     "dev": "node ./dev/scripts/start-dev.js",
     "start": "pm2 start ecosystem.config.js",
     "stop": "pm2 delete ecosystem.config.js"

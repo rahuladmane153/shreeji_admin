@@ -8,6 +8,7 @@ const { Sequelize } = require('sequelize');
 const keys = require('../../common/keys/keys');
 const dbConfig = require('../../common/config/db.config');
 const { loadModels } = require('../../common/database/db_model_structure');
+const { convertToUtf8mb4 } = require('./convert-utf8mb4');
 
 async function ensureDatabase() {
   const conn = await mysql.createConnection({
@@ -25,6 +26,7 @@ async function ensureDatabase() {
 
 async function main() {
   await ensureDatabase();
+  await convertToUtf8mb4();
 
   const sequelize = new Sequelize(dbConfig.DB, dbConfig.USER, dbConfig.PASSWORD, {
     host: dbConfig.HOST,

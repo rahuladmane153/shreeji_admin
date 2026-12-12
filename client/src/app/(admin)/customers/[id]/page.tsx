@@ -111,6 +111,54 @@ function DeviceContactsTable({ customerId, device }: { customerId: number; devic
   );
 }
 
+function CustomerGalleryImage({ deviceId, photo }: { deviceId: number; photo: any }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl = '';
+    api.get(`/device/devices/${deviceId}/gallery-images/${photo.id}`, { responseType: 'blob' })
+      .then((res) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(res.data);
+        setSrc(objectUrl);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [deviceId, photo.id]);
+  return (
+    <div className="overflow-hidden rounded-lg border">
+      <div className="aspect-square bg-muted">
+        {src ? <img src={src} alt={photo.original_name} className="h-full w-full object-cover" /> :
+          <div className="flex h-full items-center justify-center text-xs text-muted-foreground">Loading photo...</div>}
+      </div>
+      <div className="p-2">
+        <p className="truncate text-xs font-medium" title={photo.original_name}>{photo.original_name}</p>
+        <p className="text-xs text-muted-foreground">{fmtDate(photo.uploaded_at)}</p>
+      </div>
+    </div>
+  );
+}
+
+function DeviceGallery({ device }: { device: any }) {
+  return (
+    <section className="rounded-lg border p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Latest photos on {device.device_code || `Device ${device.id}`}</h3>
+        <span className="text-xs text-muted-foreground">{device.gallery_images?.length || 0} photos synced</span>
+      </div>
+      {device.gallery_images?.length ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {device.gallery_images.map((photo: any) => <CustomerGalleryImage key={photo.id} deviceId={device.id} photo={photo} />)}
+        </div>
+      ) : (
+        <p className="py-2 text-sm text-muted-foreground">No gallery photos synced from this device.</p>
+      )}
+    </section>
+  );
+}
 export default function CustomerDetailPage() {
   const { id } = useParams();
   const router = useRouter();
@@ -212,6 +260,7 @@ export default function CustomerDetailPage() {
                   <TableHead>Battery</TableHead>
                   <TableHead>Synced Contacts</TableHead>
                   <TableHead>Contacts Synced</TableHead>
+                  <TableHead>Latest Photos</TableHead>
                   <TableHead>Last Seen</TableHead>
                 </TableRow>
               </TableHeader>
@@ -229,6 +278,7 @@ export default function CustomerDetailPage() {
                     <TableCell>{d.battery_level != null ? `${d.battery_level}%` : '—'}</TableCell>
                     <TableCell>{d.contacts_count ?? 0}</TableCell>
                     <TableCell className="text-muted-foreground">{fmtDate(d.contacts_synced_at)}</TableCell>
+                    <TableCell>{d.gallery_images?.length ?? 0}</TableCell>
                     <TableCell className="text-muted-foreground">{fmtDate(d.last_seen)}</TableCell>
                   </TableRow>
                 ))}
@@ -236,7 +286,10 @@ export default function CustomerDetailPage() {
             </Table>
             <div className="space-y-4 p-4">
               {c.devices.map((device: any) => (
-                <DeviceContactsTable key={device.id} customerId={c.id} device={device} />
+                <div key={device.id} className="space-y-4">
+                  <DeviceContactsTable customerId={c.id} device={device} />
+                  <DeviceGallery device={device} />
+                </div>
               ))}
             </div>
             </>
