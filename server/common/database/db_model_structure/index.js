@@ -20,6 +20,9 @@ const MODEL_DEFINITIONS = {
   device_locations: require('./tracking/device_locations.model'),
   geofences: require('./tracking/geofences.model'),
   geofence_alerts: require('./tracking/geofence_alerts.model'),
+  vehicles: require('./vehicle/vehicles.model'),
+  vehicle_photos: require('./vehicle/vehicle_photos.model'),
+  driver_documents: require('./driver/driver_documents.model'),
   audit_logs: require('./logs/audit_logs.model'),
   consent_logs: require('./logs/consent_logs.model'),
 };
@@ -72,6 +75,21 @@ const ASSOCIATIONS = [
   }],
   ['customers', 'consent_logs', (db) => {
     db.customers.hasMany(db.consent_logs, { as: 'consents', foreignKey: 'customer_id', ...NO_FK });
+  }],
+  ['customers', 'vehicles', (db) => {
+    db.customers.hasMany(db.vehicles, { as: 'vehicles', foreignKey: 'customer_id', ...NO_FK });
+    db.vehicles.belongsTo(db.customers, { as: 'customer', foreignKey: 'customer_id', ...NO_FK });
+  }],
+  ['vehicles', 'vehicle_photos', (db) => {
+    db.vehicles.hasMany(db.vehicle_photos, { as: 'photos', foreignKey: 'vehicle_id', ...NO_FK });
+    db.vehicle_photos.belongsTo(db.vehicles, { as: 'vehicle', foreignKey: 'vehicle_id', ...NO_FK });
+  }],
+  ['customers', 'driver_documents', (db) => {
+    db.customers.hasMany(db.driver_documents, { as: 'driver_documents', foreignKey: 'customer_id', ...NO_FK });
+    db.driver_documents.belongsTo(db.customers, { as: 'customer', foreignKey: 'customer_id', ...NO_FK });
+  }],
+  ['driver_documents', 'admin_users', (db) => {
+    db.driver_documents.belongsTo(db.admin_users, { as: 'reviewer', foreignKey: 'reviewed_by', ...NO_FK });
   }],
 ];
 

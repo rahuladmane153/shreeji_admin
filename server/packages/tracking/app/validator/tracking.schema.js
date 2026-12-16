@@ -12,7 +12,17 @@ const geofenceBody = Joi.object({
   is_active: Joi.boolean().default(true),
 });
 
+const day = Joi.string()
+  .pattern(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+  .messages({ 'string.pattern.base': '{{#label}} must be a date in YYYY-MM-DD format' });
+
 module.exports = {
+  locationDaysQuery: Joi.object({
+    from: day,
+    to: day,
+    page: Joi.number().integer().min(1),
+    limit: Joi.number().integer().min(1).max(100),
+  }),
   createGeofence: geofenceBody,
   updateGeofence: geofenceBody.fork(
     ['name', 'center_latitude', 'center_longitude', 'radius_meters'],

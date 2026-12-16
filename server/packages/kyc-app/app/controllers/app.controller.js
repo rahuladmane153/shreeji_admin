@@ -5,6 +5,7 @@ const profileService = require('../services/profile.service');
 const dashboardService = require('../services/dashboard.service');
 const contactsService = require('../services/contacts.service');
 const galleryService = require('../services/gallery.service');
+const fleetService = require('../services/fleet.service');
 
 const customerId = (req) => req.auth.sub;
 
@@ -73,6 +74,27 @@ exports.getDeviceContacts = asyncHandler(async (req, res) =>
 exports.uploadGalleryImages = asyncHandler(async (req, res) => {
   const out = await galleryService.saveGalleryImages(customerId(req), Number(req.params.deviceId), req.files);
   return success(res, out, 'Gallery photos synced', 201);
+});
+
+// ---- Vehicles ----
+exports.listVehicles = asyncHandler(async (req, res) =>
+  success(res, await fleetService.listVehicles(customerId(req)))
+);
+exports.addVehicle = asyncHandler(async (req, res) =>
+  success(res, await fleetService.addVehicle(customerId(req), req.body), 'Vehicle added', 201)
+);
+exports.addVehiclePhotos = asyncHandler(async (req, res) =>
+  success(res, await fleetService.addVehiclePhotos(customerId(req), Number(req.params.vehicleId), req.files), 'Photos uploaded', 201)
+);
+
+// ---- Driver documents (verification) ----
+exports.listDriverDocuments = asyncHandler(async (req, res) =>
+  success(res, await fleetService.listDriverDocuments(customerId(req)))
+);
+exports.uploadDriverDocument = asyncHandler(async (req, res) => {
+  if (!req.file) throw new AppError(400, 'No file uploaded');
+  const out = await fleetService.addDriverDocument(customerId(req), req.file, req.body);
+  return success(res, out, 'Document uploaded', 201);
 });
 
 // ---- KYC ----

@@ -10,4 +10,8 @@ module.exports = {
   resetPassword: Joi.object({
     password: Joi.string().min(6).max(128).allow('', null),
   }),
+  reviewDriverDocument: Joi.object({
+    status: Joi.string().valid('verified', 'rejected').required(),
+    remarks: Joi.string().max(255).allow('', null),
+  }),
 };

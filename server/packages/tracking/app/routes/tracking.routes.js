@@ -9,6 +9,7 @@ module.exports = (router) => {
 
   router.get('/live-map', ctrl.liveMap);
   router.get('/devices/:id/locations', ctrl.locationHistory);
+  router.get('/devices/:id/location-days', validate(schema.locationDaysQuery, 'query'), ctrl.locationDays);
 
   router.get('/geofences', ctrl.listGeofences);
   router.post('/geofences', validate(schema.createGeofence), ctrl.createGeofence);

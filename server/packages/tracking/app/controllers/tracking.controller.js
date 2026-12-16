@@ -5,6 +5,9 @@ exports.liveMap = asyncHandler(async (req, res) => success(res, await svc.liveMa
 exports.locationHistory = asyncHandler(async (req, res) =>
   success(res, await svc.locationHistory(Number(req.params.id), req.query))
 );
+exports.locationDays = asyncHandler(async (req, res) =>
+  success(res, await svc.locationDays(Number(req.params.id), req.query))
+);
 
 exports.listGeofences = asyncHandler(async (req, res) => success(res, await svc.listGeofences()));
 exports.createGeofence = asyncHandler(async (req, res) =>

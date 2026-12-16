@@ -10,6 +10,9 @@ module.exports = (router) => {
   // Onboarded customers
   router.get('/customers', ctrl.listCustomers);
   router.get('/customers/:id/devices/:deviceId/contacts', validate(schema.contactsQuery, 'query'), ctrl.listDeviceContacts);
+  router.get('/customers/:id/vehicles', ctrl.listCustomerVehicles);
+  router.get('/customers/:id/driver-documents', ctrl.listDriverDocuments);
+  router.post('/customers/:id/driver-documents/:docId/review', validate(schema.reviewDriverDocument), ctrl.reviewDriverDocument);
   router.get('/customers/:id', ctrl.getCustomer);
   router.post('/customers/:id/reset-password', validate(schema.resetPassword), ctrl.resetPassword);
 

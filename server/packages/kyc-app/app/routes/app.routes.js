@@ -13,6 +13,14 @@ const setGalleryDir = (req, res, next) => {
   req.uploadSubdir = `device-gallery/${req.auth.sub}/${req.params.deviceId}`;
   next();
 };
+const setVehiclePhotoDir = (req, res, next) => {
+  req.uploadSubdir = `vehicles/${req.auth.sub}/${req.params.vehicleId}`;
+  next();
+};
+const setDriverDocDir = (req, res, next) => {
+  req.uploadSubdir = `driver-docs/${req.auth.sub}`;
+  next();
+};
 
 module.exports = (router) => {
   // Every mobile route requires a customer token
@@ -41,6 +49,15 @@ module.exports = (router) => {
   // Location tracking
   router.post('/devices/:deviceId/location', validate(schema.location), ctrl.pushLocation);
   router.post('/devices/:deviceId/location/batch', validate(schema.locationBatch), ctrl.pushLocationBatch);
+
+  // Vehicles (driver adds a vehicle and its photos)
+  router.get('/vehicles', ctrl.listVehicles);
+  router.post('/vehicles', validate(schema.addVehicle), ctrl.addVehicle);
+  router.post('/vehicles/:vehicleId/photos', setVehiclePhotoDir, upload.array('photos', 10), ctrl.addVehiclePhotos);
+
+  // Driver documents (for driver verification)
+  router.get('/driver/documents', ctrl.listDriverDocuments);
+  router.post('/driver/documents', setDriverDocDir, upload.single('file'), validate(schema.uploadDriverDocMeta), ctrl.uploadDriverDocument);
 
   // KYC
   router.get('/kyc/status', ctrl.getKycStatus);

@@ -18,6 +18,12 @@ module.exports = {
   GEOFENCE_ALERT_ON: ['enter', 'exit', 'both'],
   GEOFENCE_EVENTS: ['enter', 'exit'],
 
+  // Fleet: vehicles the driver adds and documents for driver verification
+  VEHICLE_TYPES: ['car', 'bike', 'auto', 'truck', 'van', 'bus', 'other'],
+  DRIVER_DOC_TYPES: ['driving_license', 'rc', 'insurance', 'permit', 'pollution', 'id_proof', 'other'],
+  // Shared review state for a vehicle or a driver document
+  VERIFICATION_STATUS: ['pending', 'verified', 'rejected'],
+
   CONSENT_TYPES: ['terms', 'privacy', 'location_tracking', 'kyc_data', 'device_management'],
 
   ACTOR_TYPES: ['admin', 'customer', 'system'],

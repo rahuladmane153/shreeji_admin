@@ -68,6 +68,61 @@ async function locationHistory(deviceId, query) {
   };
 }
 
+/**
+ * Location history grouped by calendar day, newest day first. from/to are
+ * inclusive YYYY-MM-DD days in the database timezone (+05:30, see connection.js).
+ */
+async function locationDays(deviceId, query) {
+  const { page, limit, offset } = getPaging(query, { defaultLimit: 20, maxLimit: 100 });
+  if (query.from && query.to && query.from > query.to) {
+    throw new AppError(400, 'From date must be on or before the to date');
+  }
+
+  const select = (sql, replacements) =>
+    db.sequelize.query(sql, { replacements, type: db.Sequelize.QueryTypes.SELECT });
+
+  const conditions = ['device_id = :deviceId'];
+  if (query.from) conditions.push('recorded_at >= :from');
+  if (query.to) conditions.push('recorded_at < DATE_ADD(:to, INTERVAL 1 DAY)');
+  const where = conditions.join(' AND ');
+  const params = { deviceId, from: query.from, to: query.to };
+
+  const [[{ total }], days] = await Promise.all([
+    select(`SELECT COUNT(DISTINCT DATE(recorded_at)) AS total FROM device_locations WHERE ${where}`, params),
+    select(
+      `SELECT DATE_FORMAT(recorded_at, '%Y-%m-%d') AS day, COUNT(*) AS points,
+              MIN(recorded_at) AS first_at, MAX(recorded_at) AS last_at
+       FROM device_locations WHERE ${where}
+       GROUP BY day ORDER BY day DESC LIMIT :limit OFFSET :offset`,
+      { ...params, limit, offset }
+    ),
+  ]);
+
+  // Look up where each day started and ended
+  const positions = new Map();
+  if (days.length) {
+    const rows = await select(
+      'SELECT latitude, longitude, recorded_at FROM device_locations WHERE device_id = :deviceId AND recorded_at IN (:times)',
+      { deviceId, times: days.flatMap((d) => [d.first_at, d.last_at]) }
+    );
+    rows.forEach((r) =>
+      positions.set(String(r.recorded_at), { latitude: Number(r.latitude), longitude: Number(r.longitude) })
+    );
+  }
+
+  return {
+    items: days.map((d) => ({
+      day: d.day,
+      points: Number(d.points),
+      first_at: d.first_at,
+      last_at: d.last_at,
+      start: positions.get(String(d.first_at)) || null,
+      end: positions.get(String(d.last_at)) || null,
+    })),
+    meta: buildMeta(Number(total), page, limit),
+  };
+}
+
 // ---- Geofences ----
 async function listGeofences() {
   const rows = await db.geofences.findAll({ order: [['created_at', 'DESC']] });
@@ -149,6 +204,7 @@ async function acknowledgeAlert(id, admin) {
 module.exports = {
   liveMap,
   locationHistory,
+  locationDays,
   listGeofences,
   createGeofence,
   updateGeofence,

@@ -18,6 +18,25 @@ exports.listDeviceContacts = asyncHandler(async (req, res) =>
     )
   )
 );
+exports.listCustomerVehicles = asyncHandler(async (req, res) =>
+  success(res, await customerService.listCustomerVehicles(Number(req.params.id)))
+);
+exports.listDriverDocuments = asyncHandler(async (req, res) =>
+  success(res, await customerService.listDriverDocuments(Number(req.params.id)))
+);
+exports.reviewDriverDocument = asyncHandler(async (req, res) =>
+  success(
+    res,
+    await customerService.reviewDriverDocument(
+      Number(req.params.id),
+      Number(req.params.docId),
+      req.body,
+      req.admin,
+      req
+    ),
+    'Document reviewed'
+  )
+);
 exports.resetPassword = asyncHandler(async (req, res) =>
   success(
     res,

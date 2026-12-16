@@ -1,5 +1,10 @@
 const Joi = require('joi');
-const { DOC_TYPES, CONSENT_TYPES } = require('../../../../common/config/constant.config');
+const {
+  DOC_TYPES,
+  CONSENT_TYPES,
+  VEHICLE_TYPES,
+  DRIVER_DOC_TYPES,
+} = require('../../../../common/config/constant.config');
 
 const lat = Joi.number().min(-90).max(90);
 const lng = Joi.number().min(-180).max(180);
@@ -122,5 +127,22 @@ module.exports = {
   commandResult: Joi.object({
     status: Joi.string().valid('executed', 'failed').required(),
     result_message: Joi.string().max(500).allow('', null),
+  }),
+
+  addVehicle: Joi.object({
+    registration_number: Joi.string().trim().max(20).required(),
+    make: Joi.string().max(50).allow('', null),
+    model: Joi.string().max(50).allow('', null),
+    year: Joi.number().integer().min(1900).max(2100).allow(null),
+    color: Joi.string().max(30).allow('', null),
+    vehicle_type: Joi.string().valid(...VEHICLE_TYPES).default('car'),
+    notes: Joi.string().max(255).allow('', null),
+  }),
+
+  // Multipart text fields arrive as strings, so coerce where needed.
+  uploadDriverDocMeta: Joi.object({
+    doc_type: Joi.string().valid(...DRIVER_DOC_TYPES).required(),
+    doc_number: Joi.string().max(60).allow('', null),
+    expires_on: Joi.date().iso().allow('', null),
   }),
 };

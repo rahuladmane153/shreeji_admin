@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Smartphone, Lock, Unlock, ShieldOff, ShieldCheck, Trash2, Ban, Power, KeyRound } from 'lucide-react';
+import { ArrowLeft, Smartphone, Lock, Unlock, ShieldOff, ShieldCheck, Trash2, Ban, Power, KeyRound, MapPin, Info, Contact, Images, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, apiError } from '@/lib/api';
 import { Spinner, StatusBadge, FadeIn } from '@/components/shared';
+import LocationHistory from '@/components/LocationHistory';
 import ResetPasswordDialog from '@/components/ResetPasswordDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { fmtDate, prettify } from '@/lib/format';
 
 function Field({ label, value }: { label: string; value?: React.ReactNode }) {
@@ -20,6 +22,14 @@ function Field({ label, value }: { label: string; value?: React.ReactNode }) {
     </div>
   );
 }
+
+const TABS = [
+  { value: 'overview', label: 'Overview', icon: Info },
+  { value: 'contacts', label: 'Contacts', icon: Contact },
+  { value: 'gallery', label: 'Gallery', icon: Images },
+  { value: 'locations', label: 'Locations', icon: MapPin },
+  { value: 'management', label: 'Management', icon: SlidersHorizontal },
+];
 
 const ACTIONS = [
   { command: 'lock', label: 'Lock App', icon: Lock, variant: 'destructive' as const },
@@ -124,116 +134,147 @@ export default function DeviceDetailPage() {
             <StatusBadge status={d.connectivity} />
           </div>
         </CardContent>
-        <CardContent className="grid grid-cols-2 gap-5 border-t pt-6 md:grid-cols-4">
-          <Field label="Customer" value={d.customer?.full_name || d.customer?.mobile} />
-          <Field label="OS Version" value={d.os_version} />
-          <Field label="App Version" value={d.app_version} />
-          <Field label="Battery" value={d.battery_level != null ? `${d.battery_level}%${d.is_charging ? ' ⚡' : ''}` : '—'} />
-          <Field label="Network" value={d.network_type} />
-          <Field label="Uninstall Protection" value={d.uninstall_protection ? 'Enabled 🔒' : 'Disabled 🔓'} />
-          <Field label="Last Seen" value={fmtDate(d.last_seen)} />
-          <Field label="Registered" value={fmtDate(d.registered_at)} />
-        </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Synced Contacts</CardTitle>
-          <CardDescription>
-            {d.contacts?.length || 0} contacts · Last synced {fmtDate(d.contacts_synced_at)}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          {d.contacts?.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Phone Numbers</TableHead>
-                  <TableHead>Synced</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {d.contacts.map((contact: any) => (
-                  <TableRow key={contact.contact_id}>
-                    <TableCell className="font-medium">{contact.display_name || 'Unnamed contact'}</TableCell>
-                    <TableCell>{Array.isArray(contact.phones) ? contact.phones.join(', ') : '—'}</TableCell>
-                    <TableCell className="text-muted-foreground">{fmtDate(contact.synced_at)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="p-6 text-sm text-muted-foreground">No contacts synced from this device.</p>
-          )}
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="overview">
+        <div className="overflow-x-auto">
+          <TabsList>
+            {TABS.map((t) => (
+              <TabsTrigger key={t.value} value={t.value}>
+                <t.icon className="h-4 w-4" /> {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Latest Gallery Photos</CardTitle>
-          <CardDescription>{d.gallery_images?.length || 0} photos synced from this registered device</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {d.gallery_images?.length ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {d.gallery_images.map((photo: any) => <GalleryPhoto key={photo.id} deviceId={Number(id)} photo={photo} />)}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No gallery photos synced from this device.</p>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Device Management</CardTitle>
-          <CardDescription>
-            Commands are queued and delivered to the device agent on its next poll, then confirmed back to the server.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {ACTIONS.map((a) => (
-            <Button key={a.command} variant={a.variant} size="sm" disabled={!!busy} onClick={() => issue(a.command, a.label)}>
-              <a.icon className="h-4 w-4" />
-              {busy === a.command ? '…' : a.label}
-            </Button>
-          ))}
-        </CardContent>
-      </Card>
+        <TabsContent value="overview">
+          <Card>
+            <CardHeader>
+              <CardTitle>Device Information</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-5 md:grid-cols-4">
+              <Field label="Customer" value={d.customer?.full_name || d.customer?.mobile} />
+              <Field label="OS Version" value={d.os_version} />
+              <Field label="App Version" value={d.app_version} />
+              <Field label="Battery" value={d.battery_level != null ? `${d.battery_level}%${d.is_charging ? ' ⚡' : ''}` : '—'} />
+              <Field label="Network" value={d.network_type} />
+              <Field label="Uninstall Protection" value={d.uninstall_protection ? 'Enabled 🔒' : 'Disabled 🔓'} />
+              <Field label="Last Seen" value={fmtDate(d.last_seen)} />
+              <Field label="Registered" value={fmtDate(d.registered_at)} />
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Command History</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {history.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Command</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Issued</TableHead>
-                  <TableHead>Executed</TableHead>
-                  <TableHead>Result</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {history.map((h) => (
-                  <TableRow key={h.uuid}>
-                    <TableCell className="font-medium">{prettify(h.command)}</TableCell>
-                    <TableCell><StatusBadge status={h.status} /></TableCell>
-                    <TableCell className="text-muted-foreground">{fmtDate(h.issued_at)}</TableCell>
-                    <TableCell className="text-muted-foreground">{fmtDate(h.executed_at)}</TableCell>
-                    <TableCell>{h.result_message || '—'}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="p-6 text-sm text-muted-foreground">No commands issued yet.</p>
-          )}
-        </CardContent>
-      </Card>
+        <TabsContent value="contacts">
+          <Card>
+            <CardHeader>
+              <CardTitle>Synced Contacts</CardTitle>
+              <CardDescription>
+                {d.contacts?.length || 0} contacts · Last synced {fmtDate(d.contacts_synced_at)}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {d.contacts?.length ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Phone Numbers</TableHead>
+                      <TableHead>Synced</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {d.contacts.map((contact: any) => (
+                      <TableRow key={contact.contact_id}>
+                        <TableCell className="font-medium">{contact.display_name || 'Unnamed contact'}</TableCell>
+                        <TableCell>{Array.isArray(contact.phones) ? contact.phones.join(', ') : '—'}</TableCell>
+                        <TableCell className="text-muted-foreground">{fmtDate(contact.synced_at)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <p className="p-6 text-sm text-muted-foreground">No contacts synced from this device.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="gallery">
+          <Card>
+            <CardHeader>
+              <CardTitle>Latest Gallery Photos</CardTitle>
+              <CardDescription>{d.gallery_images?.length || 0} photos synced from this registered device</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {d.gallery_images?.length ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {d.gallery_images.map((photo: any) => <GalleryPhoto key={photo.id} deviceId={Number(id)} photo={photo} />)}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No gallery photos synced from this device.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="locations">
+          <LocationHistory deviceId={String(id)} />
+        </TabsContent>
+
+        <TabsContent value="management" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Device Management</CardTitle>
+              <CardDescription>
+                Commands are queued and delivered to the device agent on its next poll, then confirmed back to the server.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              {ACTIONS.map((a) => (
+                <Button key={a.command} variant={a.variant} size="sm" disabled={!!busy} onClick={() => issue(a.command, a.label)}>
+                  <a.icon className="h-4 w-4" />
+                  {busy === a.command ? '…' : a.label}
+                </Button>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Command History</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              {history.length ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Command</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Issued</TableHead>
+                      <TableHead>Executed</TableHead>
+                      <TableHead>Result</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {history.map((h) => (
+                      <TableRow key={h.uuid}>
+                        <TableCell className="font-medium">{prettify(h.command)}</TableCell>
+                        <TableCell><StatusBadge status={h.status} /></TableCell>
+                        <TableCell className="text-muted-foreground">{fmtDate(h.issued_at)}</TableCell>
+                        <TableCell className="text-muted-foreground">{fmtDate(h.executed_at)}</TableCell>
+                        <TableCell>{h.result_message || '—'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <p className="p-6 text-sm text-muted-foreground">No commands issued yet.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {d.customer?.id && (
         <ResetPasswordDialog

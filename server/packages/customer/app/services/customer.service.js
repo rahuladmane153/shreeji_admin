@@ -10,6 +10,9 @@ const Customer = db.customers;
 const Application = db.kyc_applications;
 const Document = db.kyc_documents;
 const Device = db.devices;
+const Vehicle = db.vehicles;
+const VehiclePhoto = db.vehicle_photos;
+const DriverDocument = db.driver_documents;
 const RefreshToken = db.refresh_tokens;
 const Op = db.Op;
 
@@ -221,4 +224,99 @@ async function resetCustomerPassword(id, { password }, admin, req) {
   };
 }
 
-module.exports = { listCustomers, getCustomer, listDeviceContacts, resetCustomerPassword };
+/** All vehicles a driver (customer) has added, with their photos. */
+async function listCustomerVehicles(customerId) {
+  const customer = await Customer.findByPk(customerId, { attributes: ['id'] });
+  if (!customer) throw new AppError(404, 'Customer not found');
+
+  const vehicles = await Vehicle.findAll({
+    where: { customer_id: customerId },
+    include: [{ model: VehiclePhoto, as: 'photos' }],
+    order: [['created_at', 'DESC']],
+  });
+
+  return {
+    items: vehicles.map((v) => ({
+      id: v.id,
+      uuid: v.uuid,
+      registration_number: v.registration_number,
+      make: v.make,
+      model: v.model,
+      year: v.year,
+      color: v.color,
+      vehicle_type: v.vehicle_type,
+      notes: v.notes,
+      verification_status: v.verification_status,
+      added_at: v.createdAt,
+      photos: (v.photos || []).map((p) => ({
+        id: p.id,
+        file_url: `/uploads/${p.file_path}`,
+        mime_type: p.mime_type,
+        file_size: p.file_size,
+        uploaded_at: p.createdAt,
+      })),
+    })),
+  };
+}
+
+/** All documents a driver has uploaded for verification. */
+async function listDriverDocuments(customerId) {
+  const customer = await Customer.findByPk(customerId, { attributes: ['id'] });
+  if (!customer) throw new AppError(404, 'Customer not found');
+
+  const docs = await DriverDocument.findAll({
+    where: { customer_id: customerId },
+    order: [['created_at', 'DESC']],
+  });
+
+  return {
+    items: docs.map((d) => ({
+      id: d.id,
+      uuid: d.uuid,
+      doc_type: d.doc_type,
+      file_url: `/uploads/${d.file_path}`,
+      mime_type: d.mime_type,
+      file_size: d.file_size,
+      doc_number: d.doc_number,
+      expires_on: d.expires_on,
+      status: d.status,
+      review_remarks: d.review_remarks,
+      reviewed_at: d.reviewed_at,
+      uploaded_at: d.createdAt,
+    })),
+  };
+}
+
+/** Admin marks a driver document verified or rejected. */
+async function reviewDriverDocument(customerId, docId, { status, remarks }, admin, req) {
+  const doc = await DriverDocument.findOne({ where: { id: docId, customer_id: customerId } });
+  if (!doc) throw new AppError(404, 'Document not found');
+
+  await doc.update({
+    status,
+    review_remarks: remarks || null,
+    reviewed_by: admin.id,
+    reviewed_at: new Date(),
+  });
+
+  await writeAudit(db.audit_logs, {
+    actor: { type: 'admin', id: admin.id, name: admin.name },
+    action: `driver_document.${status}`,
+    entity: { type: 'driver_document', id: doc.id },
+    description: remarks ? `Marked ${status}: ${remarks}` : `Marked ${status}`,
+    service: 'customer',
+    req,
+  });
+
+  return { id: doc.id, status: doc.status };
+}
+
+module.exports = {
+  listCustomers,
+  getCustomer,
+  listDeviceContacts,
+  listCustomerVehicles,
+  listDriverDocuments,
+  reviewDriverDocument,
+  resetCustomerPassword,
+};
